@@ -39,12 +39,15 @@ jobs:
           export const JALALI_MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
           export function todayIso() { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
           export function isoToJalaliStr(iso) { return iso || ''; }
+          export function isoToJalali(iso) { return isoToJalaliStr(iso); }
           export function jalaliStrToIso(jy, jm, jd) { return todayIso(); }
           export function toGregorian(str) { return todayIso(); }
           EOF
 
           cat << 'EOF' > www/core/engine.js
+          export class EngineError extends Error {}
           export const replay = () => {};
+          export const applyDoc = () => {};
           export const openOf = () => {};
           export const previewReturn = () => {};
           export const WH_NAMES = ['انبار اصلی'];
@@ -56,6 +59,20 @@ jobs:
 
           cat << 'EOF' > www/core/reports.js
           export const generateReport = () => {};
+          export const stockReport = () => [];
+          export const chequeReport = () => [];
+          export const partyLedger = () => [];
+          export const dashboard = () => ({});
+          export const profitSummary = () => ({});
+          export const inventoryByWarehouse = () => [];
+          export const salesByPeriod = () => [];
+          export const salesByBrand = () => [];
+          export const salesByProduct = () => [];
+          export const salesBySeller = () => [];
+          export const topAndSlow = () => [];
+          export const accountTurnover = () => [];
+          export const receivables = () => [];
+          export const payables = () => [];
           EOF
 
       - uses: actions/setup-node@v4
