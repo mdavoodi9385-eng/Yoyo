@@ -7,42 +7,74 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-      - name: Find and unzip project
+      - name: Find and Unzip Project
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No zip file found in root!"
+            exit 1
+          fi
+          
           echo "Found zip: $ZIP_FILE"
           unzip -o "$ZIP_FILE" -d project
-          if [ -d project/nlm ]; then
-            mv project/nlm/* project/ 2>/dev/null || true
-            mv project/nlm/.* project/ 2>/dev/null || true
+          
+          COUNT=$(ls -A project | wc -l)
+          ONLY=$(ls -A project | head -n 1)
+          
+          if [ "$COUNT" -eq 1 ] && [ -d "project/$ONLY" ]; then
+            echo "Flattening subfolder: $ONLY"
+            mv "project/$ONLY"/* project/ 2>/dev/null || true
+            mv "project/$ONLY"/.* project/ 2>/dev/null || true
+            rmdir "project/$ONLY" 2>/dev/null || true
           fi
+          
+          echo "----- Project Contents -----"
           ls -la project/
+          
+          if [ ! -f "project/package.json" ]; then
+            echo "ERROR: package.json not found!"
+            exit 1
+          fi
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Install and Build
+      - name: Install Dependencies and Build
         working-directory: project
         run: |
+          echo "Installing NPM packages..."
           npm install
+          
+          echo "Building web assets..."
           node scripts/build-web.js
+          
+          echo "Adding Android platform..."
           npx cap add android
+          
+          echo "Patching Android files..."
           node scripts/patch-android.js
+          
+          echo "Syncing Capacitor..."
           npx cap sync android
+          
+          echo "Compiling APK..."
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: next-level-manager-apk
+          name: next-level-offline-apk
           path: project/android/app/build/outputs/apk/debug/app-debug.apk
